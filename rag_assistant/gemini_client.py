@@ -65,6 +65,8 @@ class GeminiClient:
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
                 temperature=0,
+                max_output_tokens=512,
+                thinking_config=types.ThinkingConfig(thinking_level="low"),
             ),
         )
         content = response.text

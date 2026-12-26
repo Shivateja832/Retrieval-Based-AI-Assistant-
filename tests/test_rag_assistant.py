@@ -5,6 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from google.genai.types import ThinkingLevel
+
 from rag_assistant.assistant import MaintenanceAssistant
 from rag_assistant.chunking import split_into_chunks
 from rag_assistant.gemini_client import GeminiClient
@@ -103,6 +105,8 @@ class GeminiClientTests(unittest.TestCase):
         call = client_instance.models.generate_content.call_args.kwargs
         self.assertEqual(call["contents"], "user")
         self.assertEqual(call["config"].system_instruction, "system")
+        self.assertEqual(call["config"].max_output_tokens, 512)
+        self.assertEqual(call["config"].thinking_config.thinking_level, ThinkingLevel.LOW)
 
     @patch("rag_assistant.gemini_client.genai.Client")
     def test_invalid_embedding_count_is_rejected(self, gemini_constructor):

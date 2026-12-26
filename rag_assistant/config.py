@@ -10,7 +10,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 @dataclass(frozen=True)
 class Settings:
-    chat_model: str = os.getenv("GEMINI_CHAT_MODEL", "gemini-3.8-flash")
+    chat_model: str = os.getenv("GEMINI_CHAT_MODEL", "gemini-3.1-flash-lite")
     embedding_model: str = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
     embedding_dimensions: int = int(os.getenv("GEMINI_EMBEDDING_DIMENSIONS", "768"))
     documents_dir: Path = PROJECT_ROOT / "knowledge_base"

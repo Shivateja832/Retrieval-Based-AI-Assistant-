@@ -6,7 +6,7 @@ A Streamlit application that answers maintenance questions using only a small, l
 
 - Markdown document ingestion with configurable word-based chunking and overlap.
 - Gemini `gemini-embedding-001` embeddings stored in a persistent Chroma cosine-similarity collection, using document/query retrieval task types.
-- Gemini `gemini-3.8-flash` chat completion constrained to retrieved knowledge-base excerpts.
+- Gemini `gemini-3.1-flash-lite` chat completion constrained to retrieved knowledge-base excerpts, configured for low thinking and concise output.
 - Source filenames requested as citations; no-match queries do not call the chat model.
 - Streamlit UI with retrieved evidence visible alongside every answer.
 - Safe maintenance guidance and an explicit knowledge-base limitation response.
@@ -34,7 +34,7 @@ Alternatively, keep the API key in `.streamlit/secrets.toml`:
 GEMINI_API_KEY = "your-gemini-api-key"
 ```
 
-That secrets file is excluded from Git. `GEMINI_CHAT_MODEL` defaults to `gemini-3.8-flash`; `GEMINI_EMBEDDING_MODEL` defaults to `gemini-embedding-001`, and `GEMINI_EMBEDDING_DIMENSIONS` defaults to `768`. The default cosine-distance cutoff is `0.35`; tune it against representative queries when changing the corpus or embedding model. The other chunking, retrieval, and timeout options are in `.env.example`.
+That secrets file is excluded from Git. `GEMINI_CHAT_MODEL` defaults to `gemini-3.1-flash-lite`; `GEMINI_EMBEDDING_MODEL` defaults to `gemini-embedding-001`, and `GEMINI_EMBEDDING_DIMENSIONS` defaults to `768`. The default cosine-distance cutoff is `0.35`; tune it against representative queries when changing the corpus or embedding model. The other chunking, retrieval, and timeout options are in `.env.example`.
 
 The Gemini free tier may use submitted content to improve Google's products. Review the current [Gemini API terms](https://ai.google.dev/gemini-api/terms) before sending non-public material.
 
