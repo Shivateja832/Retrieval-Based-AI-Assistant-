@@ -1,19 +1,19 @@
 # Maintenance RAG Assistant
 
-A Streamlit application that answers maintenance questions using only a small, local Markdown knowledge base. It chunks documents, creates embeddings with OpenAI, persists them in Chroma, retrieves the most relevant excerpts, and asks an OpenAI chat model to answer from those excerpts. The UI shows the exact retrieved text, source, chunk index, and similarity distance used for each answer.
+A Streamlit application that answers maintenance questions using only a small, local Markdown knowledge base. It chunks documents, creates embeddings with Gemini, persists them in Chroma, retrieves the most relevant excerpts, and asks a Gemini chat model to answer from those excerpts. The UI shows the exact retrieved text, source, chunk index, and similarity distance used for each answer.
 
 ## Features
 
 - Markdown document ingestion with configurable word-based chunking and overlap.
-- OpenAI embeddings stored in a persistent Chroma cosine-similarity collection.
-- OpenAI chat completion constrained to retrieved knowledge-base excerpts.
+- Gemini `gemini-embedding-001` embeddings stored in a persistent Chroma cosine-similarity collection, using document/query retrieval task types.
+- Gemini `gemini-4-hydrogen` chat completion constrained to retrieved knowledge-base excerpts.
 - Source filenames requested as citations; no-match queries do not call the chat model.
 - Streamlit UI with retrieved evidence visible alongside every answer.
 - Safe maintenance guidance and an explicit knowledge-base limitation response.
 
 ## Run locally
 
-Requirements: Python 3.11 recommended and an OpenAI API key with access to the configured models.
+Requirements: Python 3.11 recommended and a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey). The documented default chat and embedding models currently have free-tier access; Google may change model access, quotas, or terms.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -22,7 +22,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Set `OPENAI_API_KEY` in `.env` (never commit the real key), then run:
+Set `GEMINI_API_KEY` in `.env` (never commit the real key), then run:
 
 ```powershell
 streamlit run app.py
@@ -31,10 +31,12 @@ streamlit run app.py
 Alternatively, keep the API key in `.streamlit/secrets.toml`:
 
 ```toml
-OPENAI_API_KEY = "your-openai-api-key"
+GEMINI_API_KEY = "your-gemini-api-key"
 ```
 
-That secrets file is excluded from Git. `OPENAI_CHAT_MODEL` defaults to `gpt-4o-mini` and `OPENAI_EMBEDDING_MODEL` defaults to `text-embedding-3-small`; the other chunking, retrieval, and timeout options are in `.env.example`.
+That secrets file is excluded from Git. `GEMINI_CHAT_MODEL` defaults to `gemini-4-hydrogen`; `GEMINI_EMBEDDING_MODEL` defaults to `gemini-embedding-001`, and `GEMINI_EMBEDDING_DIMENSIONS` defaults to `768`. The other chunking, retrieval, and timeout options are in `.env.example`.
+
+The Gemini free tier may use submitted content to improve Google's products. Review the current [Gemini API terms](https://ai.google.dev/gemini-api/terms) before sending non-public material.
 
 ## Deploy to Streamlit Community Cloud
 
@@ -44,7 +46,7 @@ The repository is prepared for Streamlit Community Cloud:
 - Dependencies: root `requirements.txt`.
 - Knowledge base: committed Markdown files in `knowledge_base/`.
 - Python: select **3.11** in Community Cloud's **Advanced settings**.
-- Secret: set `OPENAI_API_KEY` in the app's Streamlit secrets (never in GitHub).
+- Secret: set `GEMINI_API_KEY` in the app's Streamlit secrets (never in GitHub).
 
 Deployment steps:
 
@@ -53,12 +55,12 @@ Deployment steps:
 3. In **Advanced settings**, choose Python **3.11** and add this TOML secret:
 
    ```toml
-   OPENAI_API_KEY = "your-openai-api-key"
+   GEMINI_API_KEY = "your-gemini-api-key"
    ```
 
 4. Select **Deploy**. Wait for the build and open the app URL. If the app was deployed before adding the key, add the secret under the app's settings and reboot the app.
 
-The Streamlit deployment must be able to reach the OpenAI API. The Chroma index is local to the running app instance and can be rebuilt from the committed Markdown documents; Community Cloud should not be treated as durable vector-database storage across restarts.
+The Streamlit deployment must be able to reach the Gemini API. The Chroma index is local to the running app instance and can be rebuilt from the committed Markdown documents; Community Cloud should not be treated as durable vector-database storage across restarts.
 
 ## Use and refresh documents
 
@@ -67,7 +69,7 @@ The Streamlit deployment must be able to reach the OpenAI API. The Chroma index 
 3. Review the answer and expand each item under **Retrieved chunks used** to inspect its evidence.
 4. Add/edit `.md` files in `knowledge_base/` and select **Refresh document index**.
 
-The first index sync embeds new or changed chunks; unchanged chunks are reused. Removed document chunks are deleted. The app automatically re-embeds the collection if the configured embedding model changes.
+The first index sync embeds new or changed chunks; unchanged chunks are reused. Removed document chunks are deleted. The app automatically re-embeds the collection if the configured embedding model or dimensions change.
 
 ## Sample input and output
 
@@ -85,7 +87,7 @@ The matching source excerpt is displayed in the UI. If no excerpt is within the 
 python -m unittest discover -s tests -v
 ```
 
-The unit tests cover chunking, OpenAI response validation, retrieval-grounded prompt construction, the no-match path, document synchronization, and invalid questions. Tests use mocked OpenAI responses and do not need a real API key. End-to-end usage requires a valid key and API access.
+The unit tests cover chunking, Gemini embedding task types and response validation, retrieval-grounded prompt construction, the no-match path, document synchronization, and invalid questions. Tests use mocked Gemini responses and do not need a real API key. End-to-end usage requires a valid key and API access.
 
 ## Knowledge-base safety
 

@@ -7,13 +7,16 @@ from unittest.mock import patch
 
 from rag_assistant.assistant import MaintenanceAssistant
 from rag_assistant.chunking import split_into_chunks
-from rag_assistant.openai_client import OpenAIClient
+from rag_assistant.gemini_client import GeminiClient
 from rag_assistant.vector_store import MaintenanceVectorStore
 
 
 class FakeEmbeddingClient:
     def embed(self, texts):
         return [[float(len(text)), 1.0] for text in texts]
+
+    def embed_query(self, query):
+        return [float(len(query)), 1.0]
 
 
 class FakeVectorStore:
@@ -44,40 +47,64 @@ class ChunkingTests(unittest.TestCase):
         self.assertEqual(split_into_chunks(" \n ", chunk_words=4, overlap_words=1), [])
 
 
-class OpenAIClientTests(unittest.TestCase):
-    @patch("rag_assistant.openai_client.OpenAI")
-    def test_embeddings_are_returned_in_input_order(self, openai_constructor):
-        client_instance = openai_constructor.return_value
-        client_instance.embeddings.create.return_value.data = [
-            SimpleNamespace(index=1, embedding=[2.0, 3.0]),
-            SimpleNamespace(index=0, embedding=[1.0, 2.0]),
+class GeminiClientTests(unittest.TestCase):
+    @patch("rag_assistant.gemini_client.genai.Client")
+    def test_document_embeddings_use_retrieval_document_task(self, gemini_constructor):
+        client_instance = gemini_constructor.return_value
+        client_instance.models.embed_content.return_value.embeddings = [
+            SimpleNamespace(values=[1.0, 2.0]),
+            SimpleNamespace(values=[2.0, 3.0]),
         ]
-        client = OpenAIClient("test-key", "chat-model", "embedding-model")
+        client = GeminiClient("test-key", "chat-model", "embedding-model")
 
         embeddings = client.embed(["first", "second"])
 
         self.assertEqual(embeddings, [[1.0, 2.0], [2.0, 3.0]])
-        client_instance.embeddings.create.assert_called_once_with(
-            model="embedding-model",
-            input=["first", "second"],
+        call = client_instance.models.embed_content.call_args.kwargs
+        self.assertEqual(call["contents"], ["first", "second"])
+        self.assertEqual(call["config"].task_type, "RETRIEVAL_DOCUMENT")
+        self.assertEqual(call["config"].output_dimensionality, 768)
+
+    @patch("rag_assistant.gemini_client.genai.Client")
+    def test_query_embedding_uses_retrieval_query_task(self, gemini_constructor):
+        client_instance = gemini_constructor.return_value
+        client_instance.models.embed_content.return_value.embeddings = [
+            SimpleNamespace(values=[1.0, 2.0]),
+        ]
+        client = GeminiClient("test-key", "chat-model", "embedding-model")
+
+        embedding = client.embed_query("query")
+
+        self.assertEqual(embedding, [1.0, 2.0])
+        self.assertEqual(
+            client_instance.models.embed_content.call_args.kwargs["config"].task_type,
+            "RETRIEVAL_QUERY",
         )
 
-    @patch("rag_assistant.openai_client.OpenAI")
-    def test_chat_response_is_trimmed(self, openai_constructor):
-        client_instance = openai_constructor.return_value
-        client_instance.chat.completions.create.return_value.choices = [
-            SimpleNamespace(message=SimpleNamespace(content="  Grounded answer  "))
-        ]
-        client = OpenAIClient("test-key", "chat-model", "embedding-model")
+    @patch("rag_assistant.gemini_client.genai.Client")
+    def test_chat_response_is_trimmed(self, gemini_constructor):
+        client_instance = gemini_constructor.return_value
+        client_instance.models.generate_content.return_value.text = "  Grounded answer  "
+        client = GeminiClient("test-key", "chat-model", "embedding-model")
 
         answer = client.generate("system", "user")
 
         self.assertEqual(answer, "Grounded answer")
-        client_instance.chat.completions.create.assert_called_once()
+        call = client_instance.models.generate_content.call_args.kwargs
+        self.assertEqual(call["contents"], "user")
+        self.assertEqual(call["config"].system_instruction, "system")
+
+    @patch("rag_assistant.gemini_client.genai.Client")
+    def test_invalid_embedding_count_is_rejected(self, gemini_constructor):
+        gemini_constructor.return_value.models.embed_content.return_value.embeddings = []
+        client = GeminiClient("test-key", "chat-model", "embedding-model")
+
+        with self.assertRaisesRegex(ValueError, "invalid embedding response"):
+            client.embed(["document"])
 
     def test_empty_api_key_is_rejected(self):
-        with self.assertRaisesRegex(ValueError, "OPENAI_API_KEY"):
-            OpenAIClient(" ", "chat-model", "embedding-model")
+        with self.assertRaisesRegex(ValueError, "GEMINI_API_KEY"):
+            GeminiClient(" ", "chat-model", "embedding-model")
 
 
 class AssistantTests(unittest.TestCase):

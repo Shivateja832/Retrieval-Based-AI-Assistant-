@@ -10,15 +10,16 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 @dataclass(frozen=True)
 class Settings:
-    chat_model: str = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
-    embedding_model: str = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+    chat_model: str = os.getenv("GEMINI_CHAT_MODEL", "gemini-4-hydrogen")
+    embedding_model: str = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
+    embedding_dimensions: int = int(os.getenv("GEMINI_EMBEDDING_DIMENSIONS", "768"))
     documents_dir: Path = PROJECT_ROOT / "knowledge_base"
     chroma_dir: Path = PROJECT_ROOT / "data" / "chroma"
     chunk_words: int = int(os.getenv("CHUNK_WORDS", "220"))
     chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "40"))
     top_k: int = int(os.getenv("TOP_K", "4"))
     max_cosine_distance: float = float(os.getenv("MAX_COSINE_DISTANCE", "0.65"))
-    request_timeout: int = int(os.getenv("OPENAI_TIMEOUT_SECONDS", "120"))
+    request_timeout: int = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "120"))
 
     def __post_init__(self):
         if self.chunk_words <= 0:
@@ -27,6 +28,8 @@ class Settings:
             raise ValueError("CHUNK_OVERLAP must be non-negative and smaller than CHUNK_WORDS.")
         if self.top_k <= 0:
             raise ValueError("TOP_K must be greater than zero.")
+        if not 128 <= self.embedding_dimensions <= 3072:
+            raise ValueError("GEMINI_EMBEDDING_DIMENSIONS must be between 128 and 3072.")
         if not 0 <= self.max_cosine_distance <= 2:
             raise ValueError("MAX_COSINE_DISTANCE must be between 0 and 2.")
 

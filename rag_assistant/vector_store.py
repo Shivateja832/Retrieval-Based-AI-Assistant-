@@ -13,7 +13,9 @@ class MaintenanceVectorStore:
             path=str(persist_directory),
             settings=ChromaSettings(anonymized_telemetry=False),
         )
-        embedding_model = getattr(embedding_client, "embedding_model", None)
+        embedding_model = getattr(embedding_client, "embedding_id", None)
+        if embedding_model is None:
+            embedding_model = getattr(embedding_client, "embedding_model", None)
         metadata = {"hnsw:space": "cosine"}
         if embedding_model:
             metadata["embedding_model"] = embedding_model
@@ -74,11 +76,9 @@ class MaintenanceVectorStore:
         return len(desired)
 
     def search(self, query: str, limit: int, max_cosine_distance: float) -> list[dict[str, str | int | float]]:
-        query_embedding = self.embedding_client.embed([query])
-        if len(query_embedding) != 1:
-            raise ValueError("Embedding service did not return one query embedding.")
+        query_embedding = self.embedding_client.embed_query(query)
         result = self.collection.query(
-            query_embeddings=query_embedding,
+            query_embeddings=[query_embedding],
             n_results=limit,
             include=["documents", "metadatas", "distances"],
         )
