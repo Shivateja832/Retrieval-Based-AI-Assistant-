@@ -50,6 +50,7 @@ class GeminiClient:
             len(embeddings) != len(texts)
             or any(
                 not embedding
+                or len(embedding) != self.embedding_dimensions
                 or any(not isinstance(value, (int, float)) for value in embedding)
                 for embedding in embeddings
             )

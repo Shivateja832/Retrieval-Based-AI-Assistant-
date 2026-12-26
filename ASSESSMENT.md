@@ -4,6 +4,7 @@
 
 - The supplied knowledge base is a small, self-authored set of general maintenance notes; users should consult equipment-specific documentation.
 - Gemini's API is acceptable for both embedding generation and chat completion; the key is supplied through local environment configuration or Streamlit secrets. Free-tier access, quotas, and data terms can change and should be checked before use.
+- No custom model training is required by this retrieval-based assessment; the application uses pre-trained API models for embeddings and generation.
 - The app is a single-user demonstration, and Markdown files in `knowledge_base/` are the source of truth.
 
 ## Trade-offs
@@ -11,7 +12,7 @@
 - Gemini provides a managed chat and embedding API. The selected models currently have free-tier access, but free-tier limits and terms apply; submitted content may be used to improve Google's products.
 - Chroma is persistent and straightforward to run locally; a managed vector service would better support multiple application instances and larger corpora.
 - Word-based chunking with overlap is easy to inspect and tune, but does not preserve semantic or Markdown section boundaries.
-- A cosine-distance cutoff can suppress irrelevant results, but needs calibration for the selected embedding model and corpus.
+- A cosine-distance cutoff can suppress irrelevant results, but needs calibration for the selected embedding model and corpus. A live air-conditioner query returned the relevant chunk at distance 0.269 and unrelated chunks at 0.413 and 0.414; the default cutoff was tightened to 0.35 based on that observation.
 - The prompt constrains generation and the UI exposes evidence, but an LLM can still produce unsupported claims; the result must not replace professional safety advice.
 
 ## Production improvements

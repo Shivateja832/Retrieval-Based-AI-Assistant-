@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from rag_assistant.assistant import MaintenanceAssistant
 from rag_assistant.chunking import split_into_chunks
@@ -55,7 +55,12 @@ class GeminiClientTests(unittest.TestCase):
             SimpleNamespace(values=[1.0, 2.0]),
             SimpleNamespace(values=[2.0, 3.0]),
         ]
-        client = GeminiClient("test-key", "chat-model", "embedding-model")
+        client = GeminiClient(
+            "test-key",
+            "chat-model",
+            "embedding-model",
+            embedding_dimensions=2,
+        )
 
         embeddings = client.embed(["first", "second"])
 
@@ -63,7 +68,7 @@ class GeminiClientTests(unittest.TestCase):
         call = client_instance.models.embed_content.call_args.kwargs
         self.assertEqual(call["contents"], ["first", "second"])
         self.assertEqual(call["config"].task_type, "RETRIEVAL_DOCUMENT")
-        self.assertEqual(call["config"].output_dimensionality, 768)
+        self.assertEqual(call["config"].output_dimensionality, 2)
 
     @patch("rag_assistant.gemini_client.genai.Client")
     def test_query_embedding_uses_retrieval_query_task(self, gemini_constructor):
@@ -71,7 +76,12 @@ class GeminiClientTests(unittest.TestCase):
         client_instance.models.embed_content.return_value.embeddings = [
             SimpleNamespace(values=[1.0, 2.0]),
         ]
-        client = GeminiClient("test-key", "chat-model", "embedding-model")
+        client = GeminiClient(
+            "test-key",
+            "chat-model",
+            "embedding-model",
+            embedding_dimensions=2,
+        )
 
         embedding = client.embed_query("query")
 
@@ -102,6 +112,21 @@ class GeminiClientTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid embedding response"):
             client.embed(["document"])
 
+    @patch("rag_assistant.gemini_client.genai.Client")
+    def test_embedding_dimension_mismatch_is_rejected(self, gemini_constructor):
+        gemini_constructor.return_value.models.embed_content.return_value.embeddings = [
+            SimpleNamespace(values=[1.0, 2.0]),
+        ]
+        client = GeminiClient(
+            "test-key",
+            "chat-model",
+            "embedding-model",
+            embedding_dimensions=3,
+        )
+
+        with self.assertRaisesRegex(ValueError, "invalid embedding response"):
+            client.embed(["document"])
+
     def test_empty_api_key_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "GEMINI_API_KEY"):
             GeminiClient(" ", "chat-model", "embedding-model")
@@ -119,18 +144,18 @@ class AssistantTests(unittest.TestCase):
         ]
         store = FakeVectorStore(matches)
         llm = FakeLLM()
-        assistant = MaintenanceAssistant(store, llm, top_k=3, max_cosine_distance=0.65)
+        assistant = MaintenanceAssistant(store, llm, top_k=3, max_cosine_distance=0.35)
 
         response = assistant.answer("How do I restore airflow?")
 
         self.assertEqual(response.sources, matches)
         self.assertEqual(response.answer, "Clean the filter according to the manual. [air_conditioner.md]")
         self.assertIn("air_conditioner.md", llm.calls[0][1])
-        self.assertEqual(store.last_query, ("How do I restore airflow?", 3, 0.65))
+        self.assertEqual(store.last_query, ("How do I restore airflow?", 3, 0.35))
 
     def test_no_relevant_chunks_does_not_call_llm(self):
         llm = FakeLLM()
-        assistant = MaintenanceAssistant(FakeVectorStore([]), llm, top_k=3, max_cosine_distance=0.65)
+        assistant = MaintenanceAssistant(FakeVectorStore([]), llm, top_k=3, max_cosine_distance=0.35)
 
         response = assistant.answer("Question outside the knowledge base")
 
@@ -139,12 +164,48 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(llm.calls, [])
 
     def test_empty_question_is_rejected(self):
-        assistant = MaintenanceAssistant(FakeVectorStore([]), FakeLLM(), top_k=3, max_cosine_distance=0.65)
+        assistant = MaintenanceAssistant(FakeVectorStore([]), FakeLLM(), top_k=3, max_cosine_distance=0.35)
         with self.assertRaisesRegex(ValueError, "Enter a maintenance question"):
             assistant.answer("  ")
 
 
 class VectorStoreTests(unittest.TestCase):
+    def test_search_excludes_chunks_outside_distance_threshold(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            store = MaintenanceVectorStore(
+                Path(temporary_directory) / "chroma",
+                FakeEmbeddingClient(),
+                4,
+                1,
+            )
+            collection = store.collection
+            store.collection = Mock()
+            store.collection.query.return_value = {
+                "documents": [["Relevant excerpt", "Unrelated excerpt"]],
+                "metadatas": [
+                    [
+                        {"source": "air_conditioner.md", "chunk_index": 0},
+                        {"source": "washing_machine.md", "chunk_index": 0},
+                    ]
+                ],
+                "distances": [[0.269, 0.413]],
+            }
+            try:
+                matches = store.search(
+                    "air conditioner not cooling",
+                    limit=4,
+                    max_cosine_distance=0.35,
+                )
+
+                self.assertEqual(len(matches), 1)
+                self.assertEqual(matches[0]["source"], "air_conditioner.md")
+                self.assertEqual(matches[0]["text"], "Relevant excerpt")
+            finally:
+                store.collection = collection
+                store.client.close()
+                del store
+                gc.collect()
+
     def test_sync_indexes_changed_documents_and_removes_deleted_chunks(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)

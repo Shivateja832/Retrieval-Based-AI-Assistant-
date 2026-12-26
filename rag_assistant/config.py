@@ -10,7 +10,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 @dataclass(frozen=True)
 class Settings:
-    chat_model: str = os.getenv("GEMINI_CHAT_MODEL", "gemini-4-hydrogen")
+    chat_model: str = os.getenv("GEMINI_CHAT_MODEL", "gemini-3.8-flash")
     embedding_model: str = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
     embedding_dimensions: int = int(os.getenv("GEMINI_EMBEDDING_DIMENSIONS", "768"))
     documents_dir: Path = PROJECT_ROOT / "knowledge_base"
@@ -18,7 +18,7 @@ class Settings:
     chunk_words: int = int(os.getenv("CHUNK_WORDS", "220"))
     chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "40"))
     top_k: int = int(os.getenv("TOP_K", "4"))
-    max_cosine_distance: float = float(os.getenv("MAX_COSINE_DISTANCE", "0.65"))
+    max_cosine_distance: float = float(os.getenv("MAX_COSINE_DISTANCE", "0.35"))
     request_timeout: int = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "120"))
 
     def __post_init__(self):
