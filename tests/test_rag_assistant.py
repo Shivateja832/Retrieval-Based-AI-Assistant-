@@ -157,6 +157,25 @@ class AssistantTests(unittest.TestCase):
         self.assertIn("air_conditioner.md", llm.calls[0][1])
         self.assertEqual(store.last_query, ("How do I restore airflow?", 3, 0.35))
 
+    def test_answer_from_sources_uses_supplied_chunks_without_searching_again(self):
+        matches = [
+            {
+                "text": "Clean the filter according to the manual.",
+                "source": "air_conditioner.md",
+                "chunk_index": 0,
+                "distance": 0.12,
+            }
+        ]
+        store = FakeVectorStore([])
+        llm = FakeLLM()
+        assistant = MaintenanceAssistant(store, llm, top_k=3, max_cosine_distance=0.35)
+
+        response = assistant.answer_from_sources("How do I restore airflow?", matches)
+
+        self.assertEqual(response.sources, matches)
+        self.assertIsNone(store.last_query)
+        self.assertIn("air_conditioner.md", llm.calls[0][1])
+
     def test_no_relevant_chunks_does_not_call_llm(self):
         llm = FakeLLM()
         assistant = MaintenanceAssistant(FakeVectorStore([]), llm, top_k=3, max_cosine_distance=0.35)

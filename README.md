@@ -8,7 +8,7 @@ A Streamlit application that answers maintenance questions using only a small, l
 - Gemini `gemini-embedding-001` embeddings stored in a persistent Chroma cosine-similarity collection, using document/query retrieval task types.
 - Gemini `gemini-3.1-flash-lite` chat completion constrained to retrieved knowledge-base excerpts, configured for low thinking and concise output.
 - Source filenames requested as citations; no-match queries do not call the chat model.
-- Streamlit UI with retrieved evidence visible alongside every answer.
+- Streamlit UI shows retrieved evidence before generation, including when the chat provider fails.
 - Safe maintenance guidance and an explicit knowledge-base limitation response.
 
 ## Run locally

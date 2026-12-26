@@ -24,15 +24,22 @@ class MaintenanceAssistant:
         self.max_cosine_distance = max_cosine_distance
 
     def answer(self, question: str) -> AssistantResponse:
-        question = question.strip()
-        if not question:
-            raise ValueError("Enter a maintenance question.")
+        return self.answer_from_sources(question, self.retrieve(question))
 
-        sources = self.vector_store.search(
+    def retrieve(self, question: str) -> list[dict[str, str | int | float]]:
+        question = self._validate_question(question)
+        return self.vector_store.search(
             question,
             limit=self.top_k,
             max_cosine_distance=self.max_cosine_distance,
         )
+
+    def answer_from_sources(
+        self,
+        question: str,
+        sources: list[dict[str, str | int | float]],
+    ) -> AssistantResponse:
+        question = self._validate_question(question)
         if not sources:
             return AssistantResponse(
                 answer=(
@@ -51,3 +58,10 @@ class MaintenanceAssistant:
             f"Knowledge-base excerpts:\n{excerpts}\n\nQuestion: {question}",
         )
         return AssistantResponse(answer=answer, sources=sources)
+
+    @staticmethod
+    def _validate_question(question: str) -> str:
+        question = question.strip()
+        if not question:
+            raise ValueError("Enter a maintenance question.")
+        return question

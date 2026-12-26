@@ -87,13 +87,11 @@ if st.button("Get answer", type="primary"):
         st.warning("Enter a maintenance question.")
     else:
         try:
-            with st.spinner("Searching the knowledge base and preparing an answer..."):
-                result = assistant.answer(question)
-            st.subheader("Answer")
-            st.write(result.answer)
-            st.subheader("Retrieved chunks used")
-            if result.sources:
-                for source in result.sources:
+            with st.spinner("Searching the knowledge base..."):
+                sources = assistant.retrieve(question)
+            st.subheader("Retrieved chunks")
+            if sources:
+                for source in sources:
                     with st.expander(
                         f"{source['source']} — chunk {source['chunk_index']} "
                         f"(cosine distance {source['distance']:.3f})"
@@ -101,5 +99,9 @@ if st.button("Get answer", type="primary"):
                         st.write(source["text"])
             else:
                 st.info("No knowledge-base chunks met the relevance threshold, so no LLM answer was generated.")
+            with st.spinner("Preparing a grounded answer..."):
+                result = assistant.answer_from_sources(question, sources)
+            st.subheader("Answer")
+            st.write(result.answer)
         except (APIError, ChromaError, RuntimeError, ValueError) as error:
-            st.error(f"Answer generation failed: {error}")
+            st.error(f"Answer generation failed. Any retrieved chunks remain visible above. Details: {error}")
