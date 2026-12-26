@@ -1,81 +1,94 @@
 # Maintenance RAG Assistant
 
-A small, local-first retrieval-augmented assistant for maintenance questions. It chunks the included maintenance documents, creates embeddings with Ollama, stores vectors in a persistent Chroma database, retrieves relevant excerpts, and asks an Ollama chat model to answer only from those excerpts. The Streamlit UI displays every retrieved excerpt used for an answer.
+A Streamlit application that answers maintenance questions using only a small, local Markdown knowledge base. It chunks documents, creates embeddings with OpenAI, persists them in Chroma, retrieves the most relevant excerpts, and asks an OpenAI chat model to answer from those excerpts. The UI shows the exact retrieved text, source, chunk index, and similarity distance used for each answer.
 
-## Requirements
+## Features
 
-- Python 3.10 or newer
-- Ollama running locally (or an Ollama-compatible service)
-- A chat model and embedding model available in Ollama
+- Markdown document ingestion with configurable word-based chunking and overlap.
+- OpenAI embeddings stored in a persistent Chroma cosine-similarity collection.
+- OpenAI chat completion constrained to retrieved knowledge-base excerpts.
+- Source filenames requested as citations; no-match queries do not call the chat model.
+- Streamlit UI with retrieved evidence visible alongside every answer.
+- Safe maintenance guidance and an explicit knowledge-base limitation response.
 
-Example model setup:
+## Run locally
 
-```powershell
-ollama pull llama3.2
-ollama pull nomic-embed-text
-```
-
-## Setup (Windows PowerShell)
-
-From the project directory:
+Requirements: Python 3.11 recommended and an OpenAI API key with access to the configured models.
 
 ```powershell
-py -3 -m venv .venv
+py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
+```
+
+Set `OPENAI_API_KEY` in `.env` (never commit the real key), then run:
+
+```powershell
 streamlit run app.py
 ```
 
-If PowerShell prevents environment activation, run the environment's Python directly:
+Alternatively, keep the API key in `.streamlit/secrets.toml`:
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
+```toml
+OPENAI_API_KEY = "your-openai-api-key"
 ```
 
-The default configuration expects Ollama at `http://localhost:11434`, with `llama3.2` for chat and `nomic-embed-text` for embeddings. Change the corresponding values in `.env` to use different installed models or an Ollama-compatible endpoint. Ollama must be running when the app indexes documents and answers questions.
+That secrets file is excluded from Git. `OPENAI_CHAT_MODEL` defaults to `gpt-4o-mini` and `OPENAI_EMBEDDING_MODEL` defaults to `text-embedding-3-small`; the other chunking, retrieval, and timeout options are in `.env.example`.
 
-## Use
+## Deploy to Streamlit Community Cloud
 
-1. Start Ollama and make sure both configured models are available.
-2. Launch the Streamlit app using the command above.
-3. Enter a maintenance question and select **Get answer**.
-4. Review the answer and expand **Retrieved chunks used** to inspect the exact text and source filenames supplied to the LLM.
-5. Add or edit Markdown documents in `knowledge_base/`, then select **Refresh document index**.
+The repository is prepared for Streamlit Community Cloud:
 
-The vector index is persisted under `data/chroma/`. Documents are indexed by filename and chunk number; unchanged chunks are reused and deleted/changed chunks are synchronized when the index is refreshed.
+- Entry point: `app.py` in the repository root.
+- Dependencies: root `requirements.txt`.
+- Knowledge base: committed Markdown files in `knowledge_base/`.
+- Python: select **3.11** in Community Cloud's **Advanced settings**.
+- Secret: set `OPENAI_API_KEY` in the app's Streamlit secrets (never in GitHub).
+
+Deployment steps:
+
+1. Sign in at [Streamlit Community Cloud](https://share.streamlit.io/) with the GitHub account that can access this repository.
+2. Choose **Create app** and select `Shivateja832/Retrieval-Based-AI-Assistant-`, branch `main`, and file `app.py`.
+3. In **Advanced settings**, choose Python **3.11** and add this TOML secret:
+
+   ```toml
+   OPENAI_API_KEY = "your-openai-api-key"
+   ```
+
+4. Select **Deploy**. Wait for the build and open the app URL. If the app was deployed before adding the key, add the secret under the app's settings and reboot the app.
+
+The Streamlit deployment must be able to reach the OpenAI API. The Chroma index is local to the running app instance and can be rebuilt from the committed Markdown documents; Community Cloud should not be treated as durable vector-database storage across restarts.
+
+## Use and refresh documents
+
+1. Enter a question, for example: **What should I check if my air conditioner is not cooling?**
+2. Select **Get answer**.
+3. Review the answer and expand each item under **Retrieved chunks used** to inspect its evidence.
+4. Add/edit `.md` files in `knowledge_base/` and select **Refresh document index**.
+
+The first index sync embeds new or changed chunks; unchanged chunks are reused. Removed document chunks are deleted. The app automatically re-embeds the collection if the configured embedding model changes.
 
 ## Sample input and output
 
-**Question**
+**Question:** What should I check if my air conditioner is not cooling?
 
-> What can I check if my room air conditioner is not cooling well?
+**Example response** (the exact wording depends on the model):
 
-**Example response** (wording may vary by model)
+> Confirm that the unit is in cooling mode and that the thermostat target is below room temperature. Check that the filter is not blocked and the vents have clear airflow. Follow the equipment manual for filter cleaning or replacement. [air_conditioner.md]
 
-> Confirm it is set to cooling mode and the thermostat target is below the room temperature. Check that the filter is not blocked and that the vents and outdoor unit have clear airflow. Follow the equipment manual for filter cleaning or replacement. [air_conditioner.md]
-
-The UI also shows the source chunk(s) used. If no chunk is within the configured relevance threshold, the app returns a knowledge-base limitation message without calling the LLM.
-
-## Design and safety notes
-
-- **Chunking:** Markdown text is split into word-based chunks (220 words by default) with a 40-word overlap.
-- **Embeddings and vector database:** Ollama supplies embeddings; Chroma persists vectors locally and uses cosine distance for nearest-neighbor search.
-- **Grounding:** Only retrieved chunks are passed as evidence. The system prompt instructs the model not to use outside knowledge, requests filename citations, and directs it to state when the evidence is insufficient. A configurable relevance threshold avoids generating an answer when nothing sufficiently relevant was retrieved.
-- **Visibility:** Source filename, chunk index, cosine distance, and exact retrieved text are displayed for each answer.
-- **Knowledge base:** The included Markdown documents are concise, self-authored, general maintenance guidance—not a substitute for equipment-specific manuals or a qualified technician.
+The matching source excerpt is displayed in the UI. If no excerpt is within the configured cosine-distance threshold, the app reports that the knowledge base lacks sufficient information without asking the chat model to answer.
 
 ## Tests
-
-Run the focused unit tests without Ollama:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-The tests cover chunk overlap, empty input, retrieval-grounded prompt construction, the no-match path, document synchronization, and invalid questions. End-to-end answers require a running Ollama service and the configured models.
+The unit tests cover chunking, OpenAI response validation, retrieval-grounded prompt construction, the no-match path, document synchronization, and invalid questions. Tests use mocked OpenAI responses and do not need a real API key. End-to-end usage requires a valid key and API access.
 
-## Assumptions, trade-offs, and production improvements
+## Knowledge-base safety
 
-See [ASSESSMENT.md](ASSESSMENT.md) for the requested short assessment document.
+The included self-authored documents cover air conditioners, washing machines, and storage water heaters. They are general guidance, not equipment-specific service instructions. The assistant is instructed to avoid unsupported maintenance claims and to recommend a manual or qualified technician when the retrieved content is insufficient. AI output should not replace professional safety advice.
+
+See [ASSESSMENT.md](ASSESSMENT.md) for assumptions, trade-offs, and production improvements.

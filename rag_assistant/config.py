@@ -10,16 +10,15 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 @dataclass(frozen=True)
 class Settings:
-    ollama_url: str = os.getenv("OLLAMA_URL", "http://localhost:11434")
-    chat_model: str = os.getenv("OLLAMA_CHAT_MODEL", "llama3.2")
-    embedding_model: str = os.getenv("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text")
+    chat_model: str = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
+    embedding_model: str = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
     documents_dir: Path = PROJECT_ROOT / "knowledge_base"
     chroma_dir: Path = PROJECT_ROOT / "data" / "chroma"
     chunk_words: int = int(os.getenv("CHUNK_WORDS", "220"))
     chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "40"))
     top_k: int = int(os.getenv("TOP_K", "4"))
     max_cosine_distance: float = float(os.getenv("MAX_COSINE_DISTANCE", "0.65"))
-    request_timeout: int = int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "120"))
+    request_timeout: int = int(os.getenv("OPENAI_TIMEOUT_SECONDS", "120"))
 
     def __post_init__(self):
         if self.chunk_words <= 0:

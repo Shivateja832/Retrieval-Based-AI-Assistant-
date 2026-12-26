@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import chromadb
+from chromadb.config import Settings as ChromaSettings
 
 from rag_assistant.chunking import split_into_chunks
 
@@ -8,7 +9,10 @@ from rag_assistant.chunking import split_into_chunks
 class MaintenanceVectorStore:
     def __init__(self, persist_directory: Path, embedding_client, chunk_words: int, chunk_overlap: int):
         persist_directory.mkdir(parents=True, exist_ok=True)
-        self.client = chromadb.PersistentClient(path=str(persist_directory))
+        self.client = chromadb.PersistentClient(
+            path=str(persist_directory),
+            settings=ChromaSettings(anonymized_telemetry=False),
+        )
         embedding_model = getattr(embedding_client, "embedding_model", None)
         metadata = {"hnsw:space": "cosine"}
         if embedding_model:

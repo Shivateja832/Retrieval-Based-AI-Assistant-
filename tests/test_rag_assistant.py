@@ -1,9 +1,13 @@
+import gc
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from rag_assistant.assistant import MaintenanceAssistant
 from rag_assistant.chunking import split_into_chunks
+from rag_assistant.openai_client import OpenAIClient
 from rag_assistant.vector_store import MaintenanceVectorStore
 
 
@@ -38,6 +42,42 @@ class ChunkingTests(unittest.TestCase):
 
     def test_empty_document_has_no_chunks(self):
         self.assertEqual(split_into_chunks(" \n ", chunk_words=4, overlap_words=1), [])
+
+
+class OpenAIClientTests(unittest.TestCase):
+    @patch("rag_assistant.openai_client.OpenAI")
+    def test_embeddings_are_returned_in_input_order(self, openai_constructor):
+        client_instance = openai_constructor.return_value
+        client_instance.embeddings.create.return_value.data = [
+            SimpleNamespace(index=1, embedding=[2.0, 3.0]),
+            SimpleNamespace(index=0, embedding=[1.0, 2.0]),
+        ]
+        client = OpenAIClient("test-key", "chat-model", "embedding-model")
+
+        embeddings = client.embed(["first", "second"])
+
+        self.assertEqual(embeddings, [[1.0, 2.0], [2.0, 3.0]])
+        client_instance.embeddings.create.assert_called_once_with(
+            model="embedding-model",
+            input=["first", "second"],
+        )
+
+    @patch("rag_assistant.openai_client.OpenAI")
+    def test_chat_response_is_trimmed(self, openai_constructor):
+        client_instance = openai_constructor.return_value
+        client_instance.chat.completions.create.return_value.choices = [
+            SimpleNamespace(message=SimpleNamespace(content="  Grounded answer  "))
+        ]
+        client = OpenAIClient("test-key", "chat-model", "embedding-model")
+
+        answer = client.generate("system", "user")
+
+        self.assertEqual(answer, "Grounded answer")
+        client_instance.chat.completions.create.assert_called_once()
+
+    def test_empty_api_key_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "OPENAI_API_KEY"):
+            OpenAIClient(" ", "chat-model", "embedding-model")
 
 
 class AssistantTests(unittest.TestCase):
@@ -101,7 +141,9 @@ class VectorStoreTests(unittest.TestCase):
                 self.assertEqual(final_count, 0)
                 self.assertEqual(store.collection.count(), 0)
             finally:
-                store.client._system.stop()
+                store.client.close()
+                del store
+                gc.collect()
 
 
 if __name__ == "__main__":

@@ -3,12 +3,12 @@
 ## Assumptions
 
 - The supplied knowledge base is a small, self-authored set of general maintenance notes; users should consult equipment-specific documentation.
-- A locally running Ollama service is acceptable for both embedding generation and chat completion.
+- OpenAI's API is acceptable for both embedding generation and chat completion; the key is supplied through local environment configuration or Streamlit secrets.
 - The app is a single-user demonstration, and Markdown files in `knowledge_base/` are the source of truth.
 
 ## Trade-offs
 
-- Local models avoid sending queries or maintenance documents to a hosted API, but require local compute and model downloads.
+- OpenAI provides a simple managed chat and embedding API, but requests send the question and retrieved maintenance excerpts to OpenAI and incur API usage charges.
 - Chroma is persistent and straightforward to run locally; a managed vector service would better support multiple application instances and larger corpora.
 - Word-based chunking with overlap is easy to inspect and tune, but does not preserve semantic or Markdown section boundaries.
 - A cosine-distance cutoff can suppress irrelevant results, but needs calibration for the selected embedding model and corpus.
