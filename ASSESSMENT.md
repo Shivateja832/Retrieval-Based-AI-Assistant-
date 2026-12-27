@@ -2,22 +2,23 @@
 
 ## Assumptions
 
-- The supplied knowledge base is a small, self-authored set of general maintenance notes; users should consult equipment-specific documentation.
-- Gemini's API is acceptable for both embedding generation and chat completion; the key is supplied through local environment configuration or Streamlit secrets. Free-tier access, quotas, and data terms can change and should be checked before use.
-- The app is a single-user demonstration, and Markdown files in `knowledge_base/` are the source of truth.
+- The assessment requests a small maintenance knowledge base. The three self-authored appliance documents intentionally meet that scope; they are general guidance, not model-specific service instructions.
+- Gemini supplies embeddings and answer-excerpt selection. Credentials are provided through local environment configuration or Streamlit secrets.
+- The application is a single-user demonstration, and Markdown files in `knowledge_base/` are the source of truth.
 
 ## Trade-offs
 
-- Gemini provides a managed chat and embedding API. The selected models currently have free-tier access, but free-tier limits and terms apply; submitted content may be used to improve Google's products.
-- Chroma is persistent and straightforward to run locally; a managed vector service would better support multiple application instances and larger corpora.
-- Word-based chunking with overlap is easy to inspect and tune, but does not preserve semantic or Markdown section boundaries.
-- A cosine-distance cutoff can suppress irrelevant results, but needs calibration for the selected embedding model and corpus. Live domain queries returned relevant chunks at 0.269, 0.275, and 0.272; unrelated chunks in the air-conditioner query scored 0.413 and 0.414. The default cutoff is 0.35.
-- The prompt constrains generation and the UI exposes evidence, but an LLM can still produce unsupported claims; the result must not replace professional safety advice.
+- Answers are extractive: the model selects verbatim passages, the application verifies each passage against retrieved text, and citations are added from source metadata. This favors verifiable wording over free-form synthesis.
+- Retrieval relevance depends on the indexed documents, embedding model, and cosine-distance cutoff. The default cutoff is `0.35` and should be reassessed if those inputs change.
+- Chroma is persistent and straightforward locally; Streamlit deployments can rebuild the index from the committed Markdown documents.
+- Gemini is a managed service, so API access, quotas, and data terms are governed by Google and the configured account.
+- Word-based chunking with overlap is easy to inspect, but does not preserve semantic or Markdown section boundaries.
 
 ## Production improvements
 
-- Add ingestion validation, document provenance/versioning, and richer parsing for PDFs and manuals.
-- Evaluate retrieval quality and tune chunk sizes, top-k, and thresholds on a representative, reviewed query set; confirm model access, quotas, and data terms before production.
-- Add authentication, rate limiting, structured observability, and operational health checks.
-- Add model/version governance, response-grounding evaluation, and escalation policies for hazardous or unsupported topics.
-- Use a production-grade managed vector store and service deployment strategy if multi-user scale or high availability is required.
+The following are optional extensions for a larger, multi-user deployment and are outside the stated assessment requirements:
+
+- Add authentication, per-user rate limits, structured monitoring, and operational health checks.
+- Add document provenance/versioning and richer parsing if the knowledge base expands beyond Markdown notes.
+- Use managed vector storage and configure service capacity or a provider fallback if production availability requirements demand it.
+- Recalibrate retrieval against a reviewed query set when the corpus or embedding model changes.

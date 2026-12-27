@@ -35,10 +35,14 @@ class FakeVectorStore:
 class FakeLLM:
     def __init__(self):
         self.calls = []
+        self.response = (
+            '{"quotes":[{"source":"air_conditioner.md",'
+            '"text":"Clean the filter according to the manual."}]}'
+        )
 
     def generate(self, system_prompt, user_prompt):
         self.calls.append((system_prompt, user_prompt))
-        return "Clean the filter according to the manual. [air_conditioner.md]"
+        return self.response
 
 
 class ChunkingTests(unittest.TestCase):
@@ -106,6 +110,7 @@ class GeminiClientTests(unittest.TestCase):
         call = client_instance.models.generate_content.call_args.kwargs
         self.assertEqual(call["contents"], "user")
         self.assertEqual(call["config"].system_instruction, "system")
+        self.assertEqual(call["config"].response_mime_type, "application/json")
         self.assertEqual(call["config"].max_output_tokens, 512)
         self.assertEqual(call["config"].thinking_config.thinking_level, ThinkingLevel.LOW)
 
@@ -156,6 +161,7 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(response.sources, matches)
         self.assertEqual(response.answer, "Clean the filter according to the manual. [air_conditioner.md]")
         self.assertIn("air_conditioner.md", llm.calls[0][1])
+        self.assertIn("verbatim", llm.calls[0][0])
         self.assertEqual(store.last_query, ("How do I restore airflow?", 3, 0.35))
 
     def test_answer_from_sources_uses_supplied_chunks_without_searching_again(self):
@@ -176,6 +182,52 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(response.sources, matches)
         self.assertIsNone(store.last_query)
         self.assertIn("air_conditioner.md", llm.calls[0][1])
+
+    def test_unverified_generated_claim_is_not_shown(self):
+        source = {
+            "text": "Clean the filter according to the manual.",
+            "source": "air_conditioner.md",
+            "chunk_index": 0,
+            "distance": 0.12,
+        }
+        llm = FakeLLM()
+        llm.response = (
+            '{"quotes":[{"source":"air_conditioner.md",'
+            '"text":"Replace the filter every month."}]}'
+        )
+        assistant = MaintenanceAssistant(
+            FakeVectorStore([source]),
+            llm,
+            top_k=3,
+            max_cosine_distance=0.35,
+        )
+
+        response = assistant.answer_from_sources("How often should I replace it?", [source])
+
+        self.assertIn("could not verify", response.answer)
+        self.assertNotIn("Replace the filter every month", response.answer)
+        self.assertEqual(response.sources, [source])
+
+    def test_malformed_model_output_is_not_shown(self):
+        source = {
+            "text": "Clean the filter according to the manual.",
+            "source": "air_conditioner.md",
+            "chunk_index": 0,
+            "distance": 0.12,
+        }
+        llm = FakeLLM()
+        llm.response = "Clean the filter every month."
+        assistant = MaintenanceAssistant(
+            FakeVectorStore([source]),
+            llm,
+            top_k=3,
+            max_cosine_distance=0.35,
+        )
+
+        response = assistant.answer_from_sources("How often should I replace it?", [source])
+
+        self.assertIn("No generated maintenance steps are shown", response.answer)
+        self.assertNotIn("every month", response.answer)
 
     def test_no_relevant_chunks_does_not_call_llm(self):
         llm = FakeLLM()

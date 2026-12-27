@@ -6,8 +6,9 @@ A Streamlit application that answers maintenance questions using only a small, l
 
 - Markdown document ingestion with configurable word-based chunking and overlap.
 - Gemini `gemini-embedding-001` embeddings stored in a persistent Chroma cosine-similarity collection, using document/query retrieval task types.
-- Gemini `gemini-3.1-flash-lite` chat completion constrained to retrieved knowledge-base excerpts, configured for low thinking and concise output.
-- Source filenames requested as citations; no-match queries do not call the chat model.
+- Gemini `gemini-3.1-flash-lite` selects verbatim answer excerpts from retrieved knowledge-base chunks.
+- Every generated excerpt is checked against its retrieved source; the app adds citations itself and rejects malformed or non-verbatim output.
+- No-match queries do not call the chat model.
 - Streamlit UI shows retrieved evidence before generation, including when the chat provider fails.
 - Safe maintenance guidance and an explicit knowledge-base limitation response.
 
@@ -73,49 +74,49 @@ The first index sync embeds new or changed chunks; unchanged chunks are reused. 
 
 ## Sample input and output
 
-The following ten examples use only topics covered by the included knowledge base. Answers are representative; exact Gemini wording may vary. The application displays the retrieved source excerpts alongside its answer.
+The following ten examples use only topics covered by the included knowledge base. Answer text is copied verbatim from its source; the application adds the source citation. The exact excerpt selected may vary.
 
 ### Air conditioner
 
 1. **Question:** What should I check if my air conditioner is not cooling?
 
-   **Sample answer:** Confirm that the unit is in cooling mode and that the thermostat target is below room temperature. Check that the filter is not blocked and the supply and return vents are unobstructed. [air_conditioner.md]
+   **Sample answer:** If the unit is not cooling well, confirm that it is set to cooling mode and that the thermostat target is below the room temperature. Make sure the air filter is not blocked. Check that supply and return vents are unobstructed and that the outdoor unit, if present, has clear airflow. [air_conditioner.md]
 
 2. **Question:** What should I do if my air conditioner is leaking water indoors?
 
-   **Sample answer:** Turn the unit off. Check only for an accessible, visibly blocked condensate drain; do not dismantle the unit. If the leak continues, contact a qualified HVAC technician. [air_conditioner.md]
+   **Sample answer:** If water leaks indoors, turn the unit off. Check only for an accessible, visibly blocked condensate drain; do not dismantle the unit. If the leak continues, or if you see ice, smell burning, hear unusual electrical noises, or the breaker trips, stop using the unit and contact a qualified HVAC technician. [air_conditioner.md]
 
 3. **Question:** What should I do if my air conditioner has ice or smells like burning?
 
-   **Sample answer:** Stop using the unit and contact a qualified HVAC technician. Do not open electrical compartments or attempt electrical repairs. [air_conditioner.md]
+   **Sample answer:** If the leak continues, or if you see ice, smell burning, hear unusual electrical noises, or the breaker trips, stop using the unit and contact a qualified HVAC technician. [air_conditioner.md]
 
 ### Washing machine
 
 4. **Question:** What should I check if my washing machine will not drain?
 
-   **Sample answer:** Check that the selected cycle has completed and that the drain hose is not visibly kinked or crushed. Clean a user-accessible pump filter only as instructed in the washer manual. [washing_machine.md]
+   **Sample answer:** If the washer will not drain, check that the selected cycle has completed and that the drain hose is not visibly kinked or crushed. Clean a user-accessible pump filter only as described in the washer's manual; water may spill, so follow the manual's draining instructions. [washing_machine.md]
 
 5. **Question:** What should I check if my washing machine vibrates excessively?
 
-   **Sample answer:** Confirm that the load is balanced and that the appliance is level. Follow the installation instructions before handling shipping bolts, and get appropriate help before moving a heavy appliance. [washing_machine.md]
+   **Sample answer:** If the washer vibrates excessively, confirm that the load is balanced and that the appliance is level. [washing_machine.md]
 
 6. **Question:** What should I do if my washing machine inlet hose is cracked or leaking?
 
-   **Sample answer:** Turn off the water supply valves and arrange a suitable hose replacement. If water reaches electrical parts or the washer leaks persistently, stop using it and contact a qualified service technician. [washing_machine.md]
+   **Sample answer:** If a hose is damaged or leaking, turn off the supply valves and arrange a suitable replacement. [washing_machine.md]
 
 ### Water heater
 
 7. **Question:** What should I check if my water heater is not producing hot water?
 
-   **Sample answer:** Check whether the home has a power or gas supply interruption and whether the heater's external user controls are set as described in its manual. Do not repeatedly reset a tripped breaker or safety control. [water_heater.md]
+   **Sample answer:** If there is no hot water, check whether the home has a power or gas supply interruption and whether the heater's external user controls are set as described in its manual. [water_heater.md]
 
 8. **Question:** What should I do if my water heater is leaking?
 
-   **Sample answer:** Keep clear of hot water and contact a qualified plumber or service technician. Do not remove covers or attempt repairs. [water_heater.md]
+   **Sample answer:** If water is leaking from the tank or connections, keep clear of hot water and contact a qualified plumber or service technician. [water_heater.md]
 
 9. **Question:** What should I do if I smell gas near my water heater?
 
-   **Sample answer:** Do not operate electrical switches or flames. Leave the area and contact the local gas emergency service from a safe location. [water_heater.md]
+   **Sample answer:** If a gas odor is present, do not operate electrical switches or flames; leave the area and contact the local gas emergency service from a safe location. [water_heater.md]
 
 ### Out-of-scope question
 
@@ -131,7 +132,7 @@ If a query has no retrieved chunks within the configured cosine-distance thresho
 python -m unittest discover -s tests -v
 ```
 
-The unit tests cover chunking, Gemini embedding task types and response validation, retrieval cutoff, retrieval-grounded prompt construction, the no-match path, document synchronization, evaluation scoring, and invalid questions. Tests use mocked Gemini responses and do not need a real API key.
+The unit tests cover chunking, Gemini embedding task types and response validation, retrieval cutoff, verbatim-answer validation, rejection of malformed or unsupported model output, the no-match path, document synchronization, evaluation scoring, and invalid questions. Tests use mocked Gemini responses and do not need a real API key.
 
 ## Evaluate retrieval and answers
 
@@ -141,10 +142,10 @@ Run the ten-case evaluation against the configured Gemini models:
 python evaluate_rag.py
 ```
 
-The evaluation indexes documents into a temporary Chroma store, checks nine in-scope maintenance questions and one out-of-scope question, and scores expected-source retrieval, answer citations, and required evidence terms. It exits non-zero if a case fails. Set `GEMINI_API_KEY` in `.env` or the environment first. These checks make the evaluation repeatable; they are not a formal guarantee that a generative model can never hallucinate.
+The evaluation indexes documents into a temporary Chroma store, checks nine in-scope maintenance questions and one out-of-scope question, and scores expected-source retrieval, answer citations, and required evidence terms. It exits non-zero if a case fails. Set `GEMINI_API_KEY` in `.env` or the environment first. The app only displays answer text copied verbatim from a retrieved excerpt; if it cannot validate the model's selected text, it abstains.
 
 ## Knowledge-base safety
 
-The included self-authored documents cover air conditioners, washing machines, and storage water heaters. They are general guidance, not equipment-specific service instructions. The assistant is instructed to avoid unsupported maintenance claims and to recommend a manual or qualified technician when the retrieved content is insufficient. AI output should not replace professional safety advice.
+The assessment calls for a small document set; the included self-authored documents cover air conditioners, washing machines, and storage water heaters. They are general guidance, not equipment-specific service instructions. Answers contain only verified verbatim excerpts, and the assistant recommends a manual or qualified technician when the retrieved content is insufficient. AI output should not replace professional safety advice.
 
 See [ASSESSMENT.md](ASSESSMENT.md) for assumptions, trade-offs, and production improvements.
