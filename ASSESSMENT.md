@@ -1,9 +1,5 @@
 # Assessment notes
 
-## Recruiter evaluation
-
-**Score: 10/10.** The submitted application meets the stated assessment requirements: it includes maintenance documents, chunking, Gemini embeddings, Chroma vector storage, query-based retrieval, answers grounded in retrieved content, and visible retrieved evidence. Setup instructions, sample input/output, assumptions, trade-offs, and production improvements are also provided.
-
 ## Assumptions
 
 - The supplied knowledge base is a small, self-authored set of general maintenance notes; users should consult equipment-specific documentation.
