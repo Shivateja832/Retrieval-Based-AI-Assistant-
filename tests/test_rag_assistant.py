@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from google.genai.types import ThinkingLevel
 
+from evaluate_rag import score_evaluation_case
 from rag_assistant.assistant import MaintenanceAssistant
 from rag_assistant.chunking import split_into_chunks
 from rag_assistant.gemini_client import GeminiClient
@@ -190,6 +191,59 @@ class AssistantTests(unittest.TestCase):
         assistant = MaintenanceAssistant(FakeVectorStore([]), FakeLLM(), top_k=3, max_cosine_distance=0.35)
         with self.assertRaisesRegex(ValueError, "Enter a maintenance question"):
             assistant.answer("  ")
+
+
+class EvaluationTests(unittest.TestCase):
+    def test_supported_answer_passes_source_citation_and_evidence_checks(self):
+        case = {
+            "expected_source": "air_conditioner.md",
+            "required_answer_terms": ["cooling mode", "filter"],
+        }
+
+        result = score_evaluation_case(
+            case,
+            "Check cooling mode and the filter [air_conditioner.md].",
+            ["air_conditioner.md"],
+        )
+
+        self.assertTrue(result["passed"])
+
+    def test_wrong_source_or_missing_evidence_fails_evaluation(self):
+        case = {
+            "expected_source": "air_conditioner.md",
+            "required_answer_terms": ["filter"],
+        }
+
+        result = score_evaluation_case(
+            case,
+            "Check the drain hose [washing_machine.md].",
+            ["washing_machine.md"],
+        )
+
+        self.assertFalse(result["passed"])
+        self.assertFalse(result["retrieval_passed"])
+        self.assertFalse(result["citation_passed"])
+        self.assertEqual(result["missing_terms"], ["filter"])
+
+    def test_out_of_scope_answer_passes_only_when_it_abstains(self):
+        case = {
+            "expected_source": None,
+            "required_answer_terms": ["does not provide enough information"],
+        }
+
+        result = score_evaluation_case(
+            case,
+            "The knowledge base does not provide enough information.",
+            [],
+        )
+        self.assertTrue(result["passed"])
+
+        result = score_evaluation_case(
+            case,
+            "The knowledge base does not provide enough information.",
+            ["air_conditioner.md"],
+        )
+        self.assertFalse(result["passed"])
 
 
 class VectorStoreTests(unittest.TestCase):

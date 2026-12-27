@@ -66,7 +66,7 @@ The Streamlit deployment must be able to reach the Gemini API. The Chroma index 
 
 1. Enter a question, for example: **What should I check if my air conditioner is not cooling?**
 2. Select **Get answer**.
-3. Review the answer and expand each item under **Retrieved chunks used** to inspect its evidence.
+3. Review the answer and expand each item under **Retrieved chunks** to inspect its evidence.
 4. Add/edit `.md` files in `knowledge_base/` and select **Refresh document index**.
 
 The first index sync embeds new or changed chunks; unchanged chunks are reused. Removed document chunks are deleted. The app automatically re-embeds the collection if the configured embedding model or dimensions change.
@@ -87,7 +87,17 @@ The matching source excerpt is displayed in the UI. If no excerpt is within the 
 python -m unittest discover -s tests -v
 ```
 
-The unit tests cover chunking, Gemini embedding task types and response validation, retrieval-grounded prompt construction, the no-match path, document synchronization, and invalid questions. Tests use mocked Gemini responses and do not need a real API key. End-to-end usage requires a valid key and API access.
+The unit tests cover chunking, Gemini embedding task types and response validation, retrieval cutoff, retrieval-grounded prompt construction, the no-match path, document synchronization, evaluation scoring, and invalid questions. Tests use mocked Gemini responses and do not need a real API key.
+
+## Evaluate retrieval and answers
+
+Run the four-case evaluation against the configured Gemini models:
+
+```powershell
+python evaluate_rag.py
+```
+
+The evaluation indexes documents into a temporary Chroma store, checks three in-scope maintenance questions and one out-of-scope question, and scores expected-source retrieval, answer citations, and required evidence terms. It exits non-zero if a case fails. Set `GEMINI_API_KEY` in `.env` or the environment first. These checks make the evaluation repeatable; they are not a formal guarantee that a generative model can never hallucinate.
 
 ## Knowledge-base safety
 

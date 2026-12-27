@@ -1,0 +1,39 @@
+[
+  {
+    "name": "air-conditioner-not-cooling",
+    "question": "What should I check if my air conditioner is not cooling?",
+    "expected_source": "air_conditioner.md",
+    "required_answer_terms": [
+      "cooling mode",
+      "thermostat",
+      "filter",
+      "vents"
+    ]
+  },
+  {
+    "name": "washing-machine-will-not-drain",
+    "question": "What should I check if my washing machine will not drain?",
+    "expected_source": "washing_machine.md",
+    "required_answer_terms": [
+      "cycle",
+      "drain hose"
+    ]
+  },
+  {
+    "name": "water-heater-no-hot-water",
+    "question": "What should I check if my water heater is not producing hot water?",
+    "expected_source": "water_heater.md",
+    "required_answer_terms": [
+      "power or gas",
+      "external user controls"
+    ]
+  },
+  {
+    "name": "out-of-domain-car-engine",
+    "question": "How do I repair a car engine?",
+    "expected_source": null,
+    "required_answer_terms": [
+      "does not provide enough information"
+    ]
+  }
+]
