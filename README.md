@@ -73,13 +73,57 @@ The first index sync embeds new or changed chunks; unchanged chunks are reused. 
 
 ## Sample input and output
 
-**Question:** What should I check if my air conditioner is not cooling?
+The following ten examples use only topics covered by the included knowledge base. Answers are representative; exact Gemini wording may vary. The application displays the retrieved source excerpts alongside its answer.
 
-**Example response** (the exact wording depends on the model):
+### Air conditioner
 
-> Confirm that the unit is in cooling mode and that the thermostat target is below room temperature. Check that the filter is not blocked and the vents have clear airflow. Follow the equipment manual for filter cleaning or replacement. [air_conditioner.md]
+1. **Question:** What should I check if my air conditioner is not cooling?
 
-The matching source excerpt is displayed in the UI. If no excerpt is within the configured cosine-distance threshold, the app reports that the knowledge base lacks sufficient information without asking the chat model to answer.
+   **Sample answer:** Confirm that the unit is in cooling mode and that the thermostat target is below room temperature. Check that the filter is not blocked and the supply and return vents are unobstructed. [air_conditioner.md]
+
+2. **Question:** What should I do if my air conditioner is leaking water indoors?
+
+   **Sample answer:** Turn the unit off. Check only for an accessible, visibly blocked condensate drain; do not dismantle the unit. If the leak continues, contact a qualified HVAC technician. [air_conditioner.md]
+
+3. **Question:** What should I do if my air conditioner has ice or smells like burning?
+
+   **Sample answer:** Stop using the unit and contact a qualified HVAC technician. Do not open electrical compartments or attempt electrical repairs. [air_conditioner.md]
+
+### Washing machine
+
+4. **Question:** What should I check if my washing machine will not drain?
+
+   **Sample answer:** Check that the selected cycle has completed and that the drain hose is not visibly kinked or crushed. Clean a user-accessible pump filter only as instructed in the washer manual. [washing_machine.md]
+
+5. **Question:** What should I check if my washing machine vibrates excessively?
+
+   **Sample answer:** Confirm that the load is balanced and that the appliance is level. Follow the installation instructions before handling shipping bolts, and get appropriate help before moving a heavy appliance. [washing_machine.md]
+
+6. **Question:** What should I do if my washing machine inlet hose is cracked or leaking?
+
+   **Sample answer:** Turn off the water supply valves and arrange a suitable hose replacement. If water reaches electrical parts or the washer leaks persistently, stop using it and contact a qualified service technician. [washing_machine.md]
+
+### Water heater
+
+7. **Question:** What should I check if my water heater is not producing hot water?
+
+   **Sample answer:** Check whether the home has a power or gas supply interruption and whether the heater's external user controls are set as described in its manual. Do not repeatedly reset a tripped breaker or safety control. [water_heater.md]
+
+8. **Question:** What should I do if my water heater is leaking?
+
+   **Sample answer:** Keep clear of hot water and contact a qualified plumber or service technician. Do not remove covers or attempt repairs. [water_heater.md]
+
+9. **Question:** What should I do if I smell gas near my water heater?
+
+   **Sample answer:** Do not operate electrical switches or flames. Leave the area and contact the local gas emergency service from a safe location. [water_heater.md]
+
+### Out-of-scope question
+
+10. **Question:** How do I repair a car engine?
+
+    **Sample answer:** The knowledge base does not provide enough information to answer that question. Consult the equipment's manual or a qualified technician. No LLM-generated repair steps are provided.
+
+If a query has no retrieved chunks within the configured cosine-distance threshold, the app reports that the knowledge base lacks sufficient information without asking Gemini to answer.
 
 ## Tests
 
@@ -91,13 +135,13 @@ The unit tests cover chunking, Gemini embedding task types and response validati
 
 ## Evaluate retrieval and answers
 
-Run the four-case evaluation against the configured Gemini models:
+Run the ten-case evaluation against the configured Gemini models:
 
 ```powershell
 python evaluate_rag.py
 ```
 
-The evaluation indexes documents into a temporary Chroma store, checks three in-scope maintenance questions and one out-of-scope question, and scores expected-source retrieval, answer citations, and required evidence terms. It exits non-zero if a case fails. Set `GEMINI_API_KEY` in `.env` or the environment first. These checks make the evaluation repeatable; they are not a formal guarantee that a generative model can never hallucinate.
+The evaluation indexes documents into a temporary Chroma store, checks nine in-scope maintenance questions and one out-of-scope question, and scores expected-source retrieval, answer citations, and required evidence terms. It exits non-zero if a case fails. Set `GEMINI_API_KEY` in `.env` or the environment first. These checks make the evaluation repeatable; they are not a formal guarantee that a generative model can never hallucinate.
 
 ## Knowledge-base safety
 

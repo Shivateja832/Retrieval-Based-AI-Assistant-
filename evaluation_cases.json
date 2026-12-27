@@ -11,12 +11,51 @@
     ]
   },
   {
+    "name": "air-conditioner-indoor-water-leak",
+    "question": "What should I do if my air conditioner is leaking water indoors?",
+    "expected_source": "air_conditioner.md",
+    "required_answer_terms": [
+      "turn the unit off",
+      "condensate drain",
+      "qualified HVAC technician"
+    ]
+  },
+  {
+    "name": "air-conditioner-ice-or-burning-smell",
+    "question": "What should I do if my air conditioner has ice or smells like burning?",
+    "expected_source": "air_conditioner.md",
+    "required_answer_terms": [
+      "stop using",
+      "qualified HVAC technician"
+    ]
+  },
+  {
     "name": "washing-machine-will-not-drain",
     "question": "What should I check if my washing machine will not drain?",
     "expected_source": "washing_machine.md",
     "required_answer_terms": [
-      "cycle",
-      "drain hose"
+      "selected cycle",
+      "drain hose",
+      "pump filter"
+    ]
+  },
+  {
+    "name": "washing-machine-vibration",
+    "question": "What should I check if my washing machine vibrates excessively?",
+    "expected_source": "washing_machine.md",
+    "required_answer_terms": [
+      "load",
+      "balanced",
+      "level"
+    ]
+  },
+  {
+    "name": "washing-machine-damaged-inlet-hose",
+    "question": "What should I do if my washing machine inlet hose is cracked or leaking?",
+    "expected_source": "washing_machine.md",
+    "required_answer_terms": [
+      "turn off the supply valves",
+      "replacement"
     ]
   },
   {
@@ -26,6 +65,25 @@
     "required_answer_terms": [
       "power or gas",
       "external user controls"
+    ]
+  },
+  {
+    "name": "water-heater-leak",
+    "question": "What should I do if my water heater is leaking?",
+    "expected_source": "water_heater.md",
+    "required_answer_terms": [
+      "keep clear",
+      "qualified plumber"
+    ]
+  },
+  {
+    "name": "water-heater-gas-odor",
+    "question": "What should I do if I smell gas near my water heater?",
+    "expected_source": "water_heater.md",
+    "required_answer_terms": [
+      "do not operate electrical switches",
+      "leave the area",
+      "gas emergency service"
     ]
   },
   {
